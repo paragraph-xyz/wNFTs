@@ -45,8 +45,9 @@ contract FeeManager is OwnableUpgradeable {
         uint256 _mintReferrerAmount,
         uint256 _creatorReferrerAmount
     ) public initializer {
+        require(_feeRecipient != address(0), "Fee recipient is zero");
         __Ownable_init();
-        // The Paragrpah recipient and fee amounts.
+        // The Paragraph recipient and fee amounts.
         feeRecipient = _feeRecipient;
         platformFeeAmount = _platformFeeAmount;
 
@@ -67,6 +68,7 @@ contract FeeManager is OwnableUpgradeable {
     }
 
     function setFeeRecipient(address payable _feeRecipient) external onlyOwner {
+        require(_feeRecipient != address(0), "Fee recipient is zero");
         feeRecipient = _feeRecipient;
     }
 
@@ -111,8 +113,7 @@ contract FeeManager is OwnableUpgradeable {
          */
         address minter,
         /**
-         * The address of the creator of the NFT, that receievs
-         * creator fees.
+         * The address of the creator of the NFT, who receives creator fees.
          */
         address creator,
         /**
@@ -192,8 +193,8 @@ contract FeeManager is OwnableUpgradeable {
          */
         address indexed minter,
         /**
-         * The address of the contract that called the distributeFee method.
-         * Eg, the NFT contract.
+         * The address of the contract that called distributeFee.
+         * For example, the NFT contract.
          */
         address indexed caller,
         /**

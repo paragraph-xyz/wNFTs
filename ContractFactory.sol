@@ -12,8 +12,7 @@ contract ERC721Factory is ReentrancyGuard {
     address public implementation;
     address public feeManager;
 
-    // Mapping frmo the signature of the NFT
-    // which is sha256(postID, from, to) to the address of the NFT.
+    // Maps the NFT signature, computed from postId, from, and to, to its address.
     mapping(bytes32 => address) public postToAddress;
 
     /// @notice the default contractURI.
@@ -21,6 +20,10 @@ contract ERC721Factory is ReentrancyGuard {
         "https://paragraph.xyz/api/crypto/highlights/contract/";
 
     constructor(address _feeManagerImplementation) {
+        require(
+            _feeManagerImplementation != address(0),
+            "Fee manager implementation is zero"
+        );
         implementation = address(new ERC721());
         feeManager = _feeManagerImplementation;
     }
@@ -62,14 +65,15 @@ contract ERC721Factory is ReentrancyGuard {
         return clone;
     }
 
-    // @notice Clones the implementation contract, transfers ownership to the ownerAddr, and mints
-    // NFT to minterAddr.
-    // @param ownerAddr The address of the owner of the contract (eg Paragraph creator).
-    // @param minterAddr The address of the minter of the NFT (eg collector).
+    // @notice Clone the implementation contract, transfer ownership to ownerAddr, and mint
+    // the first NFT to minterAddr.
+    // @param ownerAddr The address of the contract owner (for example, the Paragraph creator).
+    // @param minterAddr The address receiving the first NFT (for example, the collector).
     // @param name_ The name of the NFT.
     // @param symbol_ The symbol of the NFT.
     // @param maxSupply The supply of the NFT.
     // @param priceWei The price of the NFT in wei.
+
     function createAndMint(
         MintData calldata mintData,
         address mintReferrerAddress,
@@ -87,7 +91,7 @@ contract ERC721Factory is ReentrancyGuard {
 
         require(msg.value >= mintData.priceWei, "[factory] Not enough funds");
 
-        bytes32 hash = keccak256(abi.encodePacked(postId, from, to));
+        bytes32 hash = keccak256(abi.encode(postId, from, to));
         require(
             postToAddress[hash] == address(0),
             "[factory] NFT already exists"
@@ -95,11 +99,10 @@ contract ERC721Factory is ReentrancyGuard {
 
         address clone = _createCloneAndInitialize(mintData);
 
-        // This method transfers ownership of the smart contract to the ownerAddr,
-        // then mints an NFT to the owner, then finally transfers the NFT from the owner to the minter.
-        //
-        // We need to first mint to the other in order to establish provenence for the NFT.
-        // (OpenSea and other platforms think "first NFT holder === owner".
+        // This method transfers contract ownership to ownerAddr, mints the first NFT,
+        // and assigns that NFT to minterAddr to preserve the initial provenance.
+        // OpenSea and other platforms treat the first NFT holder as the original owner.
+
         ERC721(clone).firstMint{value: msg.value}(
             mintData.ownerAddr,
             mintData.minterAddr,
@@ -117,7 +120,7 @@ contract ERC721Factory is ReentrancyGuard {
         uint256 from,
         uint256 to
     ) external view returns (address) {
-        bytes32 hash = keccak256(abi.encodePacked(postId, from, to));
+        bytes32 hash = keccak256(abi.encode(postId, from, to));
         return postToAddress[hash];
     }
 
